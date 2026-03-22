@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>StudyMind AI — Ton assistant étudiant</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --bg2: #111118;
+  --bg3: #1a1a24;
+  --card: #14141e;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #f0f0ff;
+  --muted: #7070a0;
+  --accent: #7c5cfc;
+  --accent2: #3ecfff;
+  --accent3: #ff6b6b;
+  --accent4: #ffd166;
+  --green: #06d6a0;
+  --font-head: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --r: 14px;
+  --r2: 20px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-body); background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+::selection { background: var(--accent); color: #fff; }
+::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-track { background: var(--bg2); } ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 4px; }
+
+/* ONBOARDING */
+#onboarding { position: fixed; inset: 0; background: var(--bg); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.ob-wrap { width: 100%; max-width: 520px; }
+.ob-logo { font-family: var(--font-head); font-size: 28px; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 2.5rem; }
+.ob-step { display: none; animation: fadeUp 0.4s ease; }
+.ob-step.active { display: block; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+.ob-title { font-family: var(--font-head); font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+.ob-sub { color: var(--muted); font-size: 14px; margin-bottom: 2rem; }
+.ob-field { margin-bottom: 1rem; }
+.ob-field label { font-size: 12px; color: var(--muted); letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 6px; display: block; }
+.ob-field input, .ob-field select { width: 100%; padding: 12px 14px; background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--r); color: var(--text); font-size: 14px; font-family: var(--font-body); outline: none; transition: border 0.2s; }
+.ob-field input:focus, .ob-field select:focus { border-color: var(--accent); }
+.ob-field select option { background: var(--bg3); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { padding: 7px 14px; border-radius: 100px; border: 1px solid var(--border2); background: transparent; color: var(--muted); font-size: 13px; cursor: pointer; transition: all 0.2s; font-family: var(--font-body); }
+.chip.on { border-color: var(--accent); background: rgba(124,92,252,0.15); color: var(--accent); }
+.ob-progress { height: 2px; background: var(--bg3); border-radius: 2px; margin-bottom: 2rem; }
+.ob-prog-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 2px; transition: width 0.4s ease; }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 24px; border-radius: var(--r); font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s; font-family: var(--font-body); border: none; }
+.btn-primary { background: var(--accent); color: #fff; width: 100%; justify-content: center; }
+.btn-primary:hover { background: #6b4ee0; transform: translateY(-1px); }
+.btn-ghost { background: transparent; border: 1px solid var(--border2); color: var(--muted); }
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.ob-row { display: flex; gap: 10px; margin-top: 1rem; }
+.sub-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+.sub-row input { min-width: 0; }
+.rm-btn { width: 36px; height: 36px; background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; color: var(--muted); cursor: pointer; font-size: 16px; }
+.rm-btn:hover { border-color: var(--accent3); color: var(--accent3); }
+.add-link { font-size: 13px; color: var(--accent); background: none; border: none; cursor: pointer; font-family: var(--font-body); }
+
+/* APP LAYOUT */
+#app { display: none; min-height: 100vh; }
+.layout { display: grid; grid-template-columns: 72px 1fr; min-height: 100vh; }
+@media (max-width: 768px) { .layout { grid-template-columns: 1fr; grid-template-rows: 1fr 60px; } }
+
+/* SIDEBAR */
+.sidebar { background: var(--bg2); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; padding: 1.25rem 0; gap: 4px; position: sticky; top: 0; height: 100vh; }
+@media (max-width: 768px) { .sidebar { flex-direction: row; justify-content: space-around; height: 60px; padding: 0 1rem; border-right: none; border-top: 1px solid var(--border); order: 2; position: fixed; bottom: 0; left: 0; right: 0; z-index: 50; } }
+.logo-sm { font-family: var(--font-head); font-size: 18px; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 1.5rem; }
+@media (max-width: 768px) { .logo-sm { display: none; } }
+.nav-btn { width: 44px; height: 44px; border-radius: 12px; border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 20px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; position: relative; }
+.nav-btn:hover { background: var(--bg3); color: var(--text); }
+.nav-btn.active { background: rgba(124,92,252,0.15); color: var(--accent); }
+.nav-btn .tooltip { position: absolute; left: 56px; background: var(--bg3); color: var(--text); font-size: 12px; padding: 5px 10px; border-radius: 8px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.2s; border: 1px solid var(--border2); font-family: var(--font-body); }
+@media (max-width: 768px) { .nav-btn .tooltip { display: none; } }
+.nav-btn:hover .tooltip { opacity: 1; }
+.sidebar-spacer { flex: 1; }
+
+/* MAIN */
+.main { background: var(--bg); overflow-y: auto; }
+@media (max-width: 768px) { .main { padding-bottom: 70px; } }
+.page { display: none; padding: 2rem; animation: fadeUp 0.3s ease; }
+.page.active { display: block; }
+.page-header { margin-bottom: 2rem; }
+.page-title { font-family: var(--font-head); font-size: 28px; font-weight: 700; }
+.page-sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
+
+/* CARDS */
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r2); padding: 1.5rem; }
+.card-sm { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 1.25rem; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+@media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } .grid-3 { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) { .grid-3 { grid-template-columns: 1fr; } }
+
+/* STAT CARDS */
+.stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 1.25rem; position: relative; overflow: hidden; }
+.stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--c, var(--accent)); }
+.stat-val { font-family: var(--font-head); font-size: 32px; font-weight: 700; }
+.stat-lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.stat-icon { position: absolute; right: 1.25rem; top: 50%; transform: translateY(-50%); font-size: 28px; opacity: 0.15; }
+
+/* BADGE */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 100px; font-size: 11px; font-weight: 500; }
+.badge-purple { background: rgba(124,92,252,0.15); color: var(--accent); border: 1px solid rgba(124,92,252,0.3); }
+.badge-blue { background: rgba(62,207,255,0.1); color: var(--accent2); border: 1px solid rgba(62,207,255,0.25); }
+.badge-green { background: rgba(6,214,160,0.1); color: var(--green); border: 1px solid rgba(6,214,160,0.25); }
+.badge-red { background: rgba(255,107,107,0.1); color: var(--accent3); border: 1px solid rgba(255,107,107,0.25); }
+.badge-yellow { background: rgba(255,209,102,0.1); color: var(--accent4); border: 1px solid rgba(255,209,102,0.25); }
+
+/* SECTION TITLE */
+.sec-title { font-family: var(--font-head); font-size: 16px; font-weight: 700; margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; }
+.sec-link { font-size: 12px; color: var(--accent); background: none; border: none; cursor: pointer; font-family: var(--font-body); }
+
+/* PLANNING */
+.week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+@media (max-width: 700px) { .week-grid { grid-template-columns: repeat(4, 1fr); } }
+.day-col { background: var(--bg3); border-radius: var(--r); padding: 10px; min-height: 160px; }
+.day-name { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+.day-today .day-name { color: var(--accent); }
+.session-block { background: rgba(124,92,252,0.12); border: 1px solid rgba(124,92,252,0.25); border-radius: 8px; padding: 6px 8px; margin-bottom: 6px; font-size: 11px; }
+.session-block.hard { background: rgba(255,107,107,0.1); border-color: rgba(255,107,107,0.25); }
+.session-block.easy { background: rgba(6,214,160,0.1); border-color: rgba(6,214,160,0.25); }
+.session-block .s-name { font-weight: 500; color: var(--text); }
+.session-block .s-time { color: var(--muted); font-size: 10px; margin-top: 2px; }
+.pomo-block { background: rgba(255,209,102,0.08); border: 1px solid rgba(255,209,102,0.2); border-radius: 8px; padding: 6px 8px; margin-bottom: 6px; font-size: 11px; color: var(--accent4); }
+
+/* POMODORO */
+.pomo-circle { width: 180px; height: 180px; border-radius: 50%; border: 3px solid var(--bg3); display: flex; align-items: center; justify-content: center; flex-direction: column; margin: 0 auto 1.5rem; position: relative; }
+.pomo-circle svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.pomo-time { font-family: var(--font-head); font-size: 36px; font-weight: 700; }
+.pomo-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.pomo-btns { display: flex; gap: 10px; justify-content: center; }
+.pomo-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border2); background: var(--bg3); color: var(--text); font-size: 16px; cursor: pointer; transition: all 0.2s; }
+.pomo-btn:hover { border-color: var(--accent); color: var(--accent); }
+.pomo-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* CHAT */
+.chat-wrap { display: flex; flex-direction: column; height: calc(100vh - 120px); max-height: 700px; }
+.chat-msgs { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 1rem; background: var(--bg2); border-radius: var(--r) var(--r) 0 0; border: 1px solid var(--border); border-bottom: none; }
+.msg { max-width: 85%; }
+.msg.user { align-self: flex-end; }
+.msg.ai { align-self: flex-start; }
+.msg-bubble { padding: 12px 16px; border-radius: 16px; font-size: 14px; line-height: 1.6; }
+.msg.user .msg-bubble { background: var(--accent); color: #fff; border-radius: 16px 16px 4px 16px; }
+.msg.ai .msg-bubble { background: var(--bg3); color: var(--text); border-radius: 16px 16px 16px 4px; border: 1px solid var(--border2); }
+.msg-time { font-size: 11px; color: var(--muted); margin-top: 4px; text-align: right; }
+.msg.ai .msg-time { text-align: left; }
+.chat-input-wrap { display: flex; gap: 10px; padding: 1rem; background: var(--bg3); border: 1px solid var(--border); border-radius: 0 0 var(--r) var(--r); }
+.chat-input { flex: 1; background: var(--bg2); border: 1px solid var(--border2); border-radius: 10px; padding: 10px 14px; color: var(--text); font-size: 14px; font-family: var(--font-body); outline: none; resize: none; min-height: 44px; max-height: 120px; }
+.chat-input:focus { border-color: var(--accent); }
+.send-btn { width: 44px; height: 44px; background: var(--accent); border: none; border-radius: 10px; color: #fff; font-size: 18px; cursor: pointer; flex-shrink: 0; transition: all 0.2s; }
+.send-btn:hover { background: #6b4ee0; }
+.send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.typing { display: flex; align-items: center; gap: 4px; padding: 12px 16px; background: var(--bg3); border-radius: 16px 16px 16px 4px; width: fit-content; }
+.typing span { width: 6px; height: 6px; background: var(--muted); border-radius: 50%; animation: bounce 1s infinite; }
+.typing span:nth-child(2) { animation-delay: 0.15s; }
+.typing span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes bounce { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+
+/* BONS PLANS */
+.deal-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 1.25rem; display: flex; gap: 1rem; align-items: flex-start; transition: border 0.2s; }
+.deal-card:hover { border-color: var(--accent); }
+.deal-icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.deal-title { font-weight: 500; font-size: 14px; margin-bottom: 4px; }
+.deal-desc { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.deal-tag { display: inline-block; margin-top: 8px; font-size: 11px; }
+
+/* PROGRESSION */
+.progress-bar2 { height: 8px; background: var(--bg3); border-radius: 4px; overflow: hidden; }
+.progress-fill2 { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+.badge-item { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--bg3); border-radius: var(--r); border: 1px solid var(--border); }
+.badge-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+.streak-num { font-family: var(--font-head); font-size: 48px; font-weight: 800; background: linear-gradient(135deg, var(--accent4), var(--accent3)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+/* PRICING */
+.pricing-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r2); padding: 2rem; position: relative; overflow: hidden; transition: transform 0.2s, border 0.2s; }
+.pricing-card:hover { transform: translateY(-4px); }
+.pricing-card.featured { border-color: var(--accent); }
+.pricing-card.featured::before { content: '⭐ POPULAIRE'; position: absolute; top: 14px; right: 14px; font-size: 10px; background: var(--accent); color: #fff; padding: 3px 10px; border-radius: 100px; letter-spacing: 0.5px; }
+.price-val { font-family: var(--font-head); font-size: 40px; font-weight: 800; }
+.price-period { font-size: 14px; color: var(--muted); }
+.feat-list { list-style: none; margin-top: 1.5rem; display: flex; flex-direction: column; gap: 10px; }
+.feat-list li { font-size: 13px; color: var(--muted); display: flex; gap: 8px; align-items: flex-start; }
+.feat-list li.ok { color: var(--text); }
+.feat-list li::before { content: '✓'; color: var(--green); font-size: 12px; flex-shrink: 0; margin-top: 1px; }
+.feat-list li.off::before { content: '✗'; color: var(--muted); }
+
+/* TIP CARD */
+.tip-card { background: linear-gradient(135deg, rgba(124,92,252,0.15), rgba(62,207,255,0.08)); border: 1px solid rgba(124,92,252,0.25); border-radius: var(--r2); padding: 1.5rem; position: relative; overflow: hidden; }
+.tip-card::after { content: '✦'; position: absolute; right: 1.5rem; top: 50%; transform: translateY(-50%); font-size: 48px; color: rgba(124,92,252,0.1); }
+
+/* DIVIDER */
+.divider { height: 1px; background: var(--border); margin: 1.5rem 0; }
+
+/* TAG INPUT */
+.tag-input { display: flex; flex-wrap: wrap; gap: 6px; background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--r); padding: 8px; min-height: 44px; }
+.tag { padding: 3px 10px; background: rgba(124,92,252,0.15); border: 1px solid rgba(124,92,252,0.3); border-radius: 100px; font-size: 12px; color: var(--accent); display: flex; align-items: center; gap: 6px; }
+.tag button { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 14px; padding: 0; }
+
+/* LOADING */
+.loading-dots { display: flex; gap: 6px; justify-content: center; padding: 2rem; }
+.loading-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: bounce 1s infinite; }
+.loading-dots span:nth-child(2) { animation-delay: 0.15s; }
+.loading-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+/* PLAN GEN BUTTON */
+.gen-btn { width: 100%; padding: 14px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; border-radius: var(--r); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; font-family: var(--font-head); letter-spacing: 0.5px; transition: opacity 0.2s, transform 0.2s; }
+.gen-btn:hover { opacity: 0.9; transform: translateY(-2px); }
+.gen-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+/* UTILITIES */
+.flex { display: flex; } .flex-col { flex-direction: column; } .items-center { align-items: center; } .justify-between { justify-content: space-between; } .gap-1 { gap: 8px; } .gap-2 { gap: 16px; } .mt-1 { margin-top: 8px; } .mt-2 { margin-top: 16px; } .mt-3 { margin-top: 24px; } .mb-1 { margin-bottom: 8px; } .mb-2 { margin-bottom: 16px; }
+.text-sm { font-size: 13px; } .text-xs { font-size: 11px; } .text-muted { color: var(--muted); } .text-accent { color: var(--accent); } .font-bold { font-weight: 700; }
+.emoji { font-size: 20px; }
+
+/* MODAL */
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 200; display: none; align-items: center; justify-content: center; padding: 1rem; }
+.modal-bg.open { display: flex; }
+.modal { background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--r2); padding: 2rem; width: 100%; max-width: 480px; animation: fadeUp 0.3s ease; }
+.modal-title { font-family: var(--font-head); font-size: 20px; font-weight: 700; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+
+<!-- ONBOARDING -->
+<div id="onboarding">
+<div class="ob-wrap">
+  <div class="ob-logo">StudyMind AI</div>
+  <div class="ob-progress"><div class="ob-prog-fill" id="ob-prog" style="width:20%"></div></div>
+
+  <div class="ob-step active" id="ob1">
+    <div class="ob-title">Bienvenue 👋</div>
+    <div class="ob-sub">Configure ton profil pour un planning sur mesure</div>
+    <div class="ob-field">
+      <label>Ton prénom</label>
+      <input type="text" id="ob-prenom" placeholder="Ex: Yassin" />
+    </div>
+    <div class="ob-field">
+      <label>Ta filière</label>
+      <select id="ob-filiere">
+        <option value="">Choisir...</option>
+        <option>Droit</option><option>Médecine</option><option>Économie / Gestion</option>
+        <option>Psychologie</option><option>Sciences</option><option>Informatique</option>
+        <option>Lettres / Humanités</option><option>Commerce / Marketing</option><option>Autre</option>
+      </select>
+    </div>
+    <div class="ob-field">
+      <label>Niveau</label>
+      <div class="chips" id="chips-niveau">
+        <button class="chip" onclick="toggleChip(this,'niveau')">Licence 1</button>
+        <button class="chip" onclick="toggleChip(this,'niveau')">Licence 2</button>
+        <button class="chip on" onclick="toggleChip(this,'niveau')">Licence 3</button>
+        <button class="chip" onclick="toggleChip(this,'niveau')">Master 1</button>
+        <button class="chip" onclick="toggleChip(this,'niveau')">Master 2</button>
+      </div>
+    </div>
+    <div class="ob-row">
+      <button class="btn btn-primary" onclick="obNext(2)">Continuer →</button>
+    </div>
+  </div>
+
+  <div class="ob-step" id="ob2">
+    <div class="ob-title">Tes matières 📚</div>
+    <div class="ob-sub">Ajoute tes matières et leurs prochains examens</div>
+    <div id="ob-subjects">
+      <div class="sub-row">
+        <input type="text" class="ob-field" placeholder="Matière (ex: Microéconomie)" style="padding:10px 12px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);color:var(--text);font-size:13px;font-family:var(--font-body);outline:none;width:100%" />
+        <button class="rm-btn" onclick="rmSub(this)">×</button>
+      </div>
+      <div class="sub-row">
+        <input type="text" class="ob-field" placeholder="Matière (ex: Psychologie sociale)" style="padding:10px 12px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);color:var(--text);font-size:13px;font-family:var(--font-body);outline:none;width:100%" />
+        <button class="rm-btn" onclick="rmSub(this)">×</button>
+      </div>
+    </div>
+    <button class="add-link" onclick="addSub()">+ Ajouter une matière</button>
+    <div class="ob-field mt-2">
+      <label>Date du 1er examen</label>
+      <input type="date" id="ob-exam-date" style="padding:12px 14px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);color:var(--text);font-size:14px;font-family:var(--font-body);outline:none;width:100%" />
+    </div>
+    <div class="ob-row">
+      <button class="btn btn-ghost" onclick="obNext(1)">← Retour</button>
+      <button class="btn btn-primary" style="flex:1" onclick="obNext(3)">Continuer →</button>
+    </div>
+  </div>
+
+  <div class="ob-step" id="ob3">
+    <div class="ob-title">Ton rythme 🕐</div>
+    <div class="ob-sub">L'IA adapte le planning à tes habitudes</div>
+    <div class="ob-field">
+      <label>Tu préfères étudier</label>
+      <div class="chips" id="chips-rythme">
+        <button class="chip on" onclick="toggleChip(this,'rythme')">🌅 Matin</button>
+        <button class="chip" onclick="toggleChip(this,'rythme')">☀️ Après-midi</button>
+        <button class="chip" onclick="toggleChip(this,'rythme')">🌙 Soir</button>
+        <button class="chip" onclick="toggleChip(this,'rythme')">🦉 Nuit</button>
+      </div>
+    </div>
+    <div class="ob-field">
+      <label>Durée de session préférée</label>
+      <div class="chips" id="chips-session">
+        <button class="chip" onclick="toggleChip(this,'session')">⚡ 25 min (Pomodoro)</button>
+        <button class="chip on" onclick="toggleChip(this,'session')">⏱ 45-60 min</button>
+        <button class="chip" onclick="toggleChip(this,'session')">🔥 2h+</button>
+      </div>
+    </div>
+    <div class="ob-field">
+      <label>Heures dispo / jour (en moyenne)</label>
+      <div class="chips" id="chips-heures">
+        <button class="chip" onclick="toggleChip(this,'heures')">1-2h</button>
+        <button class="chip on" onclick="toggleChip(this,'heures')">3-4h</button>
+        <button class="chip" onclick="toggleChip(this,'heures')">5-6h</button>
+        <button class="chip" onclick="toggleChip(this,'heures')">7h+</button>
+      </div>
+    </div>
+    <div class="ob-row">
+      <button class="btn btn-ghost" onclick="obNext(2)">← Retour</button>
+      <button class="btn btn-primary" style="flex:1" onclick="obNext(4)">Continuer →</button>
+    </div>
+  </div>
+
+  <div class="ob-step" id="ob4">
+    <div class="ob-title">Presque prêt ✨</div>
+    <div class="ob-sub">Derniers détails pour personnaliser ton expérience</div>
+    <div class="ob-field">
+      <label>Objectif principal</label>
+      <div class="chips" id="chips-objectif">
+        <button class="chip on" onclick="toggleChip(this,'objectif')">📈 Améliorer mes notes</button>
+        <button class="chip" onclick="toggleChip(this,'objectif')">🎯 Réussir les partiels</button>
+        <button class="chip" onclick="toggleChip(this,'objectif')">⚖️ Équilibre vie/études</button>
+        <button class="chip" onclick="toggleChip(this,'objectif')">🏆 Mention très bien</button>
+      </div>
+    </div>
+    <div class="ob-field">
+      <label>Comment tu te sens actuellement ?</label>
+      <div class="chips" id="chips-fatigue">
+        <button class="chip on" onclick="toggleChip(this,'fatigue')">😊 En forme</button>
+        <button class="chip" onclick="toggleChip(this,'fatigue')">😐 Moyen</button>
+        <button class="chip" onclick="toggleChip(this,'fatigue')">😴 Fatigué</button>
+        <button class="chip" onclick="toggleChip(this,'fatigue')">🤯 Stressé</button>
+      </div>
+    </div>
+    <div class="ob-row">
+      <button class="btn btn-ghost" onclick="obNext(3)">← Retour</button>
+      <button class="btn btn-primary" style="flex:1" onclick="launchApp()">🚀 Lancer StudyMind AI</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+<div class="layout">
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="logo-sm">SM</div>
+    <button class="nav-btn active" onclick="showPage('dashboard')" id="nav-dashboard">🏠<span class="tooltip">Dashboard</span></button>
+    <button class="nav-btn" onclick="showPage('planning')" id="nav-planning">📅<span class="tooltip">Mon Planning</span></button>
+    <button class="nav-btn" onclick="showPage('coach')" id="nav-coach">🤖<span class="tooltip">Coach IA</span></button>
+    <button class="nav-btn" onclick="showPage('bonsplans')" id="nav-bonsplans">💰<span class="tooltip">Bons Plans</span></button>
+    <button class="nav-btn" onclick="showPage('progression')" id="nav-progression">📊<span class="tooltip">Progression</span></button>
+    <div class="sidebar-spacer"></div>
+    <button class="nav-btn" onclick="showPage('pricing')" id="nav-pricing">👑<span class="tooltip">Offres</span></button>
+    <button class="nav-btn" onclick="showPage('profil')" id="nav-profil">👤<span class="tooltip">Profil</span></button>
+  </nav>
+
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header flex items-center justify-between">
+        <div>
+          <div class="page-title" id="dash-greeting">Bonjour 👋</div>
+          <div class="page-sub" id="dash-date"></div>
+        </div>
+        <span class="badge badge-purple" id="dash-plan-badge">Plan Free</span>
+      </div>
+
+      <!-- TIP IA -->
+      <div class="tip-card mb-2" id="tip-card">
+        <div class="flex items-center gap-1 mb-1">
+          <span>🧠</span>
+          <span class="badge badge-purple">Conseil IA du jour</span>
+        </div>
+        <div id="tip-text" class="text-sm" style="line-height:1.7;color:var(--text)">Chargement du conseil...</div>
+      </div>
+
+      <!-- STATS -->
+      <div class="grid-3 mb-2" style="margin-bottom:1rem">
+        <div class="stat-card" style="--c:var(--accent)">
+          <div class="stat-icon">📚</div>
+          <div class="stat-val" id="stat-matieres">0</div>
+          <div class="stat-lbl">Matières actives</div>
+        </div>
+        <div class="stat-card" style="--c:var(--accent2)">
+          <div class="stat-icon">⏱</div>
+          <div class="stat-val" id="stat-heures">0h</div>
+          <div class="stat-lbl">Révisées cette semaine</div>
+        </div>
+        <div class="stat-card" style="--c:var(--accent4)">
+          <div class="stat-icon">🔥</div>
+          <div class="stat-val" id="stat-streak">0</div>
+          <div class="stat-lbl">Jours de streak</div>
+        </div>
+      </div>
+
+      <!-- TODAY -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="sec-title">Aujourd'hui <button class="sec-link" onclick="showPage('planning')">Voir tout →</button></div>
+          <div id="today-sessions">
+            <div class="loading-dots"><span></span><span></span><span></span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="sec-title">Pomodoro rapide</div>
+          <div class="pomo-circle" id="dash-pomo">
+            <svg viewBox="0 0 180 180"><circle cx="90" cy="90" r="86" fill="none" stroke="rgba(124,92,252,0.1)" stroke-width="6"/><circle id="pomo-ring" cx="90" cy="90" r="86" fill="none" stroke="url(#pg)" stroke-width="6" stroke-dasharray="540" stroke-dashoffset="0" stroke-linecap="round"/><defs><linearGradient id="pg" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#7c5cfc"/><stop offset="100%" stop-color="#3ecfff"/></linearGradient></defs></svg>
+            <div class="pomo-time" id="pomo-time">25:00</div>
+            <div class="pomo-label" id="pomo-label">Focus</div>
+          </div>
+          <div class="pomo-btns">
+            <button class="pomo-btn" onclick="pomoPrev()">⏮</button>
+            <button class="pomo-btn active" id="pomo-play" onclick="pomoToggle()">▶</button>
+            <button class="pomo-btn" onclick="pomoReset()">↺</button>
+          </div>
+          <div class="flex items-center justify-between mt-2" style="margin-top:12px">
+            <div class="flex gap-1">
+              <button class="chip on" id="pomo-25" onclick="setPomoMode(25,5,'Focus')">25/5</button>
+              <button class="chip" id="pomo-50" onclick="setPomoMode(50,10,'Deep Work')">50/10</button>
+            </div>
+            <div class="text-xs text-muted">Session <span id="pomo-count">1</span>/4</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EXAMS COMING -->
+      <div class="mt-3" style="margin-top:1.5rem">
+        <div class="sec-title">Examens à venir</div>
+        <div id="exams-list" class="flex flex-col" style="gap:8px"></div>
+      </div>
+    </div>
+
+    <!-- PLANNING -->
+    <div class="page" id="page-planning">
+      <div class="page-header flex items-center justify-between">
+        <div>
+          <div class="page-title">Mon Planning 📅</div>
+          <div class="page-sub">Semaine générée par l'IA</div>
+        </div>
+        <button class="gen-btn" style="width:auto;padding:10px 20px;font-size:13px" onclick="generatePlanning()">✦ Régénérer</button>
+      </div>
+
+      <div class="tip-card mb-2" style="margin-bottom:1rem" id="planning-tip">
+        <div class="text-sm text-muted">💡 Clique sur "Régénérer" pour que l'IA crée un nouveau planning personnalisé</div>
+      </div>
+
+      <div class="week-grid" id="week-grid">
+        <div style="grid-column:1/-1" class="loading-dots"><span></span><span></span><span></span></div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="sec-title">Paramètres du planning</div>
+      <div class="grid-2">
+        <div class="card-sm">
+          <div class="text-xs text-muted mb-1">État du jour</div>
+          <div class="chips" id="chips-etat-jour">
+            <button class="chip on" onclick="toggleChip(this,'etat')">😊 En forme</button>
+            <button class="chip" onclick="toggleChip(this,'etat')">😴 Fatigué</button>
+            <button class="chip" onclick="toggleChip(this,'etat')">🤯 Stressé</button>
+          </div>
+        </div>
+        <div class="card-sm">
+          <div class="text-xs text-muted mb-1">Événement surprise</div>
+          <div style="display:flex;gap:8px;margin-top:4px">
+            <input id="surprise-input" type="text" placeholder="Ex: exam demain en maths..." style="flex:1;padding:8px 12px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);color:var(--text);font-size:13px;font-family:var(--font-body);outline:none" />
+            <button style="padding:8px 14px;background:var(--accent);border:none;border-radius:var(--r);color:#fff;cursor:pointer;font-size:13px" onclick="addSurprise()">OK</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COACH IA -->
+    <div class="page" id="page-coach">
+      <div class="page-header">
+        <div class="page-title">Coach IA 🤖</div>
+        <div class="page-sub">Pose tes questions de cours ou demande des conseils</div>
+      </div>
+      <div class="flex gap-1 mb-2" style="margin-bottom:1rem;flex-wrap:wrap">
+        <button class="chip" onclick="quickMsg('Génère un planning pour demain')">📅 Planning demain</button>
+        <button class="chip" onclick="quickMsg('Explique-moi la microéconomie simplement')">📚 Cours express</button>
+        <button class="chip" onclick="quickMsg('J\'ai raté ma session aujourd\'hui, aide-moi à rattraper')">😅 Rattrapage</button>
+        <button class="chip" onclick="quickMsg('Donne-moi des conseils anti-stress avant un exam')">😤 Anti-stress</button>
+      </div>
+      <div class="chat-wrap">
+        <div class="chat-msgs" id="chat-msgs">
+          <div class="msg ai">
+            <div class="msg-bubble">Salut ! Je suis ton coach IA 🎓 Je peux t'aider avec ton planning, tes révisions, ou répondre à tes questions de cours. Par où on commence ?</div>
+            <div class="msg-time">maintenant</div>
+          </div>
+        </div>
+        <div class="chat-input-wrap">
+          <textarea class="chat-input" id="chat-input" placeholder="Pose ta question..." rows="1" onkeydown="chatKeydown(event)"></textarea>
+          <button class="send-btn" id="send-btn" onclick="sendMessage()">➤</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- BONS PLANS -->
+    <div class="page" id="page-bonsplans">
+      <div class="page-header">
+        <div class="page-title">Bons Plans 💰</div>
+        <div class="page-sub">Économise en tant qu'étudiant</div>
+      </div>
+      <div class="flex gap-1 mb-2" style="margin-bottom:1.5rem;flex-wrap:wrap" id="bp-filters">
+        <button class="chip on" onclick="filterDeals(this,'all')">Tous</button>
+        <button class="chip" onclick="filterDeals(this,'food')">🍕 Alimentation</button>
+        <button class="chip" onclick="filterDeals(this,'tech')">💻 Tech</button>
+        <button class="chip" onclick="filterDeals(this,'transport')">🚆 Transport</button>
+        <button class="chip" onclick="filterDeals(this,'culture')">🎬 Culture</button>
+        <button class="chip" onclick="filterDeals(this,'sante')">💊 Santé</button>
+      </div>
+      <div class="flex flex-col" style="gap:10px" id="deals-list"></div>
+    </div>
+
+    <!-- PROGRESSION -->
+    <div class="page" id="page-progression">
+      <div class="page-header">
+        <div class="page-title">Ma Progression 📊</div>
+        <div class="page-sub">Tes stats d'étude</div>
+      </div>
+      <div class="grid-2 mb-2" style="margin-bottom:1rem">
+        <div class="card" style="text-align:center">
+          <div class="text-xs text-muted mb-1">Streak actuel</div>
+          <div class="streak-num" id="streak-big">7</div>
+          <div class="text-sm text-muted">jours consécutifs 🔥</div>
+        </div>
+        <div class="card">
+          <div class="sec-title">Points XP</div>
+          <div class="stat-val text-accent" id="xp-val">1 250</div>
+          <div class="text-xs text-muted mt-1">Niveau <strong>Étudiant motivé</strong></div>
+          <div class="progress-bar2 mt-2" style="margin-top:8px">
+            <div class="progress-fill2" style="width:62%;background:linear-gradient(90deg,var(--accent),var(--accent2))"></div>
+          </div>
+          <div class="text-xs text-muted mt-1" style="margin-top:4px">1 250 / 2 000 XP pour niveau suivant</div>
+        </div>
+      </div>
+
+      <div class="sec-title">Progression par matière</div>
+      <div class="flex flex-col" style="gap:10px;margin-bottom:1.5rem" id="prog-subjects"></div>
+
+      <div class="sec-title">Badges</div>
+      <div class="grid-2" id="badges-list" style="gap:10px"></div>
+    </div>
+
+    <!-- PRICING -->
+    <div class="page" id="page-pricing">
+      <div class="page-header" style="text-align:center">
+        <div class="page-title">Choisis ton plan 🚀</div>
+        <div class="page-sub">Commence gratuitement, upgrade quand tu veux</div>
+      </div>
+      <div class="grid-3">
+        <div class="pricing-card">
+          <div class="badge badge-blue mb-1" style="margin-bottom:8px">FREE</div>
+          <div class="price-val">0€<span class="price-period">/mois</span></div>
+          <ul class="feat-list">
+            <li class="ok">Planning IA basique (1 semaine)</li>
+            <li class="ok">3 matières maximum</li>
+            <li class="ok">Timer Pomodoro 25/5</li>
+            <li class="ok">Tips du jour</li>
+            <li class="ok">2 bons plans / semaine</li>
+            <li class="off">Suivi de progression</li>
+            <li class="off">Coach IA illimité</li>
+            <li class="off">Google Calendar</li>
+          </ul>
+          <button class="btn btn-ghost" style="width:100%;margin-top:1.5rem" onclick="selectPlan('free')">Plan actuel</button>
+        </div>
+        <div class="pricing-card featured">
+          <div class="badge badge-purple mb-1" style="margin-bottom:8px">NORMAL</div>
+          <div class="price-val">3,99€<span class="price-period">/mois</span></div>
+          <ul class="feat-list">
+            <li class="ok">Planning IA illimité</li>
+            <li class="ok">Matières illimitées</li>
+            <li class="ok">Suivi progression (graphiques)</li>
+            <li class="ok">Fiches de révision IA</li>
+            <li class="ok">Bons plans complets</li>
+            <li class="ok">Google Calendar sync</li>
+            <li class="ok">Mode focus / nuit</li>
+            <li class="off">Coach IA illimité</li>
+            <li class="off">Exam Rush mode</li>
+          </ul>
+          <button class="btn btn-primary" style="margin-top:1.5rem" onclick="selectPlan('normal')">Commencer →</button>
+        </div>
+        <div class="pricing-card">
+          <div class="badge badge-yellow mb-1" style="margin-bottom:8px">PREMIUM 👑</div>
+          <div class="price-val">7,99€<span class="price-period">/mois</span></div>
+          <ul class="feat-list">
+            <li class="ok">Tout le plan Normal</li>
+            <li class="ok">Coach IA illimité (chat)</li>
+            <li class="ok">Fiches depuis PDF</li>
+            <li class="ok">Analyse bulletins</li>
+            <li class="ok">Mode Exam Rush 🔥</li>
+            <li class="ok">Communauté premium</li>
+            <li class="ok">Alertes jobs/bourses</li>
+            <li class="ok">Support prioritaire</li>
+          </ul>
+          <button class="btn btn-primary" style="margin-top:1.5rem;background:linear-gradient(135deg,var(--accent4),var(--accent3));border:none" onclick="selectPlan('premium')">Devenir Premium →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROFIL -->
+    <div class="page" id="page-profil">
+      <div class="page-header">
+        <div class="page-title">Mon Profil 👤</div>
+        <div class="page-sub">Tes infos et préférences</div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="sec-title">Informations</div>
+          <div id="profil-info" class="flex flex-col" style="gap:10px"></div>
+        </div>
+        <div class="card">
+          <div class="sec-title">Préférences</div>
+          <div id="profil-pref" class="flex flex-col" style="gap:10px"></div>
+        </div>
+      </div>
+      <div class="mt-3" style="margin-top:1.5rem">
+        <button class="btn btn-ghost" onclick="resetApp()" style="color:var(--accent3);border-color:rgba(255,107,107,0.3)">🔄 Recommencer l'onboarding</button>
+      </div>
+    </div>
+
+  </main>
+</div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Info</div>
+    <div id="modal-body" style="color:var(--muted);font-size:14px;line-height:1.7"></div>
+    <div style="margin-top:1.5rem;display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== STATE ====================
+let state = {
+  prenom: '', filiere: '', niveau: 'Licence 3',
+  subjects: [], examDate: '', rythme: 'Matin',
+  session: '45-60 min', heures: '3-4h',
+  objectif: 'Améliorer mes notes', fatigue: 'En forme',
+  plan: 'free', streak: 7, xp: 1250,
+  heuresRevision: 12, planning: null,
+  pomoRunning: false, pomoWork: 25, pomoBreak: 5,
+  pomoTimeLeft: 25*60, pomoIsBreak: false, pomoCount: 1,
+  pomoInterval: null
+};
+
+// ==================== ONBOARDING ====================
+let obStep = 1;
+function obNext(n) {
+  document.getElementById('ob'+obStep).classList.remove('active');
+  obStep = n;
+  document.getElementById('ob'+n).classList.add('active');
+  document.getElementById('ob-prog').style.width = (n/4*100)+'%';
+}
+function toggleChip(el, group) {
+  el.parentElement.querySelectorAll('.chip').forEach(c => {
+    if (c !== el) c.classList.remove('on');
+  });
+  el.classList.toggle('on');
+}
+function addSub() {
+  const div = document.createElement('div');
+  div.className = 'sub-row';
+  div.innerHTML = `<input type="text" placeholder="Matière..." style="padding:10px 12px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);color:var(--text);font-size:13px;font-family:var(--font-body);outline:none;width:100%" /><button class="rm-btn" onclick="rmSub(this)">×</button>`;
+  document.getElementById('ob-subjects').appendChild(div);
+}
+function rmSub(btn) {
+  const rows = document.querySelectorAll('#ob-subjects .sub-row');
+  if (rows.length > 1) btn.parentElement.remove();
+}
+function getChip(id) {
+  const on = document.querySelector('#chips-'+id+' .chip.on');
+  return on ? on.textContent.trim() : '';
+}
+function launchApp() {
+  state.prenom = document.getElementById('ob-prenom').value || 'Étudiant';
+  state.filiere = document.getElementById('ob-filiere').value || 'Générale';
+  state.niveau = getChip('niveau') || 'Licence 3';
+  state.subjects = [...document.querySelectorAll('#ob-subjects input')].map(i=>i.value.trim()).filter(Boolean);
+  if (!state.subjects.length) state.subjects = ['Matière 1'];
+  state.examDate = document.getElementById('ob-exam-date').value;
+  state.rythme = getChip('rythme') || 'Matin';
+  state.session = getChip('session') || '45-60 min';
+  state.heures = getChip('heures') || '3-4h';
+  state.objectif = getChip('objectif') || 'Améliorer mes notes';
+  state.fatigue = getChip('fatigue') || 'En forme';
+  document.getElementById('onboarding').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  initApp();
+}
+function resetApp() {
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('onboarding').style.display = 'flex';
+  obStep = 1;
+  document.querySelectorAll('.ob-step').forEach(s=>s.classList.remove('active'));
+  document.getElementById('ob1').classList.add('active');
+  document.getElementById('ob-prog').style.width = '25%';
+}
+
+// ==================== APP INIT ====================
+function initApp() {
+  document.getElementById('dash-greeting').textContent = `Bonjour, ${state.prenom} 👋`;
+  const now = new Date();
+  document.getElementById('dash-date').textContent = now.toLocaleDateString('fr-FR', {weekday:'long',day:'numeric',month:'long'});
+  document.getElementById('stat-matieres').textContent = state.subjects.length;
+  document.getElementById('stat-heures').textContent = state.heuresRevision+'h';
+  document.getElementById('stat-streak').textContent = state.streak;
+  document.getElementById('streak-big').textContent = state.streak;
+  document.getElementById('xp-val').textContent = state.xp.toLocaleString('fr-FR');
+  renderExams();
+  renderDeals();
+  renderProgression();
+  renderProfil();
+  loadTip();
+  generatePlanning();
+}
+
+// ==================== TIP IA ====================
+async function loadTip() {
+  const tips = [
+    `${state.prenom}, tu as ${state.subjects.length} matière${state.subjects.length>1?'s':''} à réviser. Commence par la plus difficile ce matin, ton cerveau est au maximum.`,
+    `Rappel : ton objectif est "${state.objectif}". Chaque session compte. Une révision de 30 min vaut mieux que zéro.`,
+    `Technique du jour : la méthode Feynman. Explique ta leçon comme si tu l'enseignais à quelqu'un. C'est le meilleur test de compréhension.`,
+    `${state.prenom}, pense à faire des pauses actives : 5 min de marche > 5 min de téléphone. Ton cerveau retient 40% mieux après.`,
+    `Conseil : relis tes notes dans les 24h qui suivent le cours. La mémorisation augmente de 70% avec cette simple habitude.`
+  ];
+  const tip = tips[Math.floor(Math.random()*tips.length)];
+  document.getElementById('tip-text').textContent = tip;
+}
+
+// ==================== PLANNING IA ====================
+async function generatePlanning() {
+  const grid = document.getElementById('week-grid');
+  grid.innerHTML = '<div style="grid-column:1/-1" class="loading-dots"><span></span><span></span><span></span></div>';
+  document.getElementById('planning-tip').innerHTML = '<div class="text-sm text-muted">⏳ L\'IA génère ton planning personnalisé...</div>';
+
+  const daysUntil = state.examDate ? Math.max(1, Math.round((new Date(state.examDate)-new Date())/86400000)) : 21;
+  const prompt = `Tu es un expert en planification académique. Génère un planning de révisions hebdomadaire pour ${state.prenom}, étudiant en ${state.filiere} (${state.niveau}).
+Matières: ${state.subjects.join(', ')}.
+Heures dispo: ${state.heures}/jour. Préfère étudier: ${state.rythme}. Durée session: ${state.session}.
+Objectif: ${state.objectif}. État: ${state.fatigue}. Jours avant exam: ${daysUntil}.
+Réponds UNIQUEMENT en JSON valide sans markdown:
+{"planning":[{"jour":"Lundi","sessions":[{"matiere":"Nom","duree":"1h30","type":"revision","difficulte":"hard"},...]},...],"conseil":"Un conseil personnalisé de 1-2 phrases pour cette semaine"}
+Types: revision, exercices, relecture, pause. Difficulte: easy, medium, hard.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1500,messages:[{role:'user',content:prompt}]})
+    });
+    const data = await res.json();
+    const text = data.content.map(c=>c.text||'').join('');
+    const parsed = JSON.parse(text.replace(/```json|```/g,'').trim());
+    state.planning = parsed;
+    renderPlanning(parsed);
+    renderTodaySessions(parsed);
+    if (parsed.conseil) document.getElementById('planning-tip').innerHTML = `<div class="flex items-center gap-1 mb-1"><span>💡</span><span class="badge badge-purple">Conseil IA</span></div><div class="text-sm" style="line-height:1.7;color:var(--text)">${parsed.conseil}</div>`;
+  } catch(e) {
+    const fallback = generateFallbackPlanning();
+    state.planning = fallback;
+    renderPlanning(fallback);
+    renderTodaySessions(fallback);
+    document.getElementById('planning-tip').innerHTML = '<div class="text-sm text-muted">📅 Planning généré automatiquement</div>';
+  }
+}
+
+function generateFallbackPlanning() {
+  const jours = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+  const types = ['revision','exercices','relecture'];
+  const diffs = ['easy','medium','hard'];
+  return {
+    planning: jours.map((jour,i) => ({
+      jour, sessions: state.subjects.slice(0, i%2===0?2:1).map((m,j)=>({
+        matiere:m, duree: ['1h','1h30','2h'][j%3], type:types[(i+j)%3], difficulte:diffs[(i+j)%3]
+      }))
+    })),
+    conseil: `${state.prenom}, reste régulier dans tes révisions. Chaque session compte !`
+  };
+}
+
+const jrShort = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+function renderPlanning(data) {
+  const grid = document.getElementById('week-grid');
+  grid.innerHTML = '';
+  const today = new Date().getDay();
+  const todayIdx = today === 0 ? 6 : today-1;
+  (data.planning||[]).forEach((day,i) => {
+    const isToday = i===todayIdx;
+    const col = document.createElement('div');
+    col.className = 'day-col'+(isToday?' day-today':'');
+    if (isToday) col.style.border = '1px solid rgba(124,92,252,0.4)';
+    col.innerHTML = `<div class="day-name">${jrShort[i]||day.jour.slice(0,3)}</div>`;
+    (day.sessions||[]).forEach(s => {
+      const sb = document.createElement('div');
+      sb.className = 'session-block '+(s.difficulte==='hard'?'hard':s.difficulte==='easy'?'easy':'');
+      sb.innerHTML = `<div class="s-name">${s.matiere}</div><div class="s-time">${s.duree} · ${s.type}</div>`;
+      col.appendChild(sb);
+    });
+    if (!day.sessions?.length) col.innerHTML += '<div class="text-xs text-muted" style="padding-top:8px">Repos 😴</div>';
+    grid.appendChild(col);
+  });
+}
+
+function renderTodaySessions(data) {
+  const today = new Date().getDay();
+  const todayIdx = today === 0 ? 6 : today-1;
+  const todayData = data.planning?.[todayIdx];
+  const cont = document.getElementById('today-sessions');
+  if (!todayData || !todayData.sessions?.length) { cont.innerHTML = '<div class="text-sm text-muted">Journée libre aujourd\'hui 😊</div>'; return; }
+  cont.innerHTML = '';
+  todayData.sessions.forEach(s => {
+    const div = document.createElement('div');
+    div.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)';
+    div.innerHTML = `<div><div style="font-size:14px;font-weight:500">${s.matiere}</div><div style="font-size:12px;color:var(--muted)">${s.type}</div></div><span class="badge ${s.difficulte==='hard'?'badge-red':s.difficulte==='easy'?'badge-green':'badge-blue'}">${s.duree}</span>`;
+    cont.appendChild(div);
+  });
+}
+
+async function addSurprise() {
+  const val = document.getElementById('surprise-input').value.trim();
+  if (!val) return;
+  document.getElementById('surprise-input').value = '';
+  showModal('Adaptation IA', 'L\'IA ajuste ton planning en tenant compte de : "'+val+'"... Génération en cours !');
+  await generatePlanning();
+  closeModal();
+}
+
+// ==================== POMODORO ====================
+function pomoToggle() {
+  if (state.pomoRunning) {
+    clearInterval(state.pomoInterval);
+    state.pomoRunning = false;
+    document.getElementById('pomo-play').textContent = '▶';
+    document.getElementById('pomo-play').classList.add('active');
+  } else {
+    state.pomoRunning = true;
+    document.getElementById('pomo-play').textContent = '⏸';
+    document.getElementById('pomo-play').classList.remove('active');
+    state.pomoInterval = setInterval(pomoTick, 1000);
+  }
+}
+function pomoTick() {
+  if (state.pomoTimeLeft <= 0) {
+    clearInterval(state.pomoInterval);
+    state.pomoRunning = false;
+    state.pomoIsBreak = !state.pomoIsBreak;
+    if (!state.pomoIsBreak) { state.pomoCount++; state.xp += 10; document.getElementById('xp-val').textContent = state.xp.toLocaleString('fr-FR'); }
+    state.pomoTimeLeft = (state.pomoIsBreak ? state.pomoBreak : state.pomoWork) * 60;
+    document.getElementById('pomo-label').textContent = state.pomoIsBreak ? 'Pause ☕' : 'Focus';
+    document.getElementById('pomo-count').textContent = Math.min(state.pomoCount, 4);
+    document.getElementById('pomo-play').textContent = '▶';
+    document.getElementById('pomo-play').classList.add('active');
+    pomoUpdateUI();
+    return;
+  }
+  state.pomoTimeLeft--;
+  pomoUpdateUI();
+}
+function pomoUpdateUI() {
+  const total = (state.pomoIsBreak ? state.pomoBreak : state.pomoWork)*60;
+  const m = Math.floor(state.pomoTimeLeft/60).toString().padStart(2,'0');
+  const s = (state.pomoTimeLeft%60).toString().padStart(2,'0');
+  document.getElementById('pomo-time').textContent = m+':'+s;
+  const circ = 2*Math.PI*86;
+  const offset = circ*(1-state.pomoTimeLeft/total);
+  document.getElementById('pomo-ring').style.strokeDashoffset = offset;
+}
+function pomoReset() {
+  clearInterval(state.pomoInterval);
+  state.pomoRunning = false;
+  state.pomoIsBreak = false;
+  state.pomoTimeLeft = state.pomoWork*60;
+  document.getElementById('pomo-play').textContent = '▶';
+  document.getElementById('pomo-play').classList.add('active');
+  document.getElementById('pomo-label').textContent = 'Focus';
+  pomoUpdateUI();
+}
+function pomoPrev() { pomoReset(); }
+function setPomoMode(w, b, label) {
+  state.pomoWork = w; state.pomoBreak = b;
+  ['pomo-25','pomo-50'].forEach(id => document.getElementById(id).classList.remove('on'));
+  document.getElementById(w===25?'pomo-25':'pomo-50').classList.add('on');
+  pomoReset();
+  document.getElementById('pomo-label').textContent = label;
+}
+
+// ==================== CHAT IA ====================
+let chatHistory = [{role:'user',content:'Présente-toi brièvement et accueille-moi.'},{role:'assistant',content:'Salut ! Je suis ton coach IA 🎓 Je peux t\'aider avec ton planning, tes révisions, ou répondre à tes questions de cours. Par où on commence ?'}];
+
+async function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  appendMsg(msg, 'user');
+  const typing = appendTyping();
+  document.getElementById('send-btn').disabled = true;
+
+  const systemPrompt = `Tu es StudyMind AI, un coach scolaire bienveillant et expert pour ${state.prenom}, étudiant en ${state.filiere} (${state.niveau}). Ses matières: ${state.subjects.join(', ')}. Son objectif: ${state.objectif}. Réponds en français, de façon concise et motivante. Max 150 mots.`;
+
+  chatHistory.push({role:'user',content:msg});
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:300,system:systemPrompt,messages:chatHistory.slice(-10)})
+    });
+    const data = await res.json();
+    const reply = data.content?.[0]?.text || 'Je suis là pour t\'aider ! 💪';
+    chatHistory.push({role:'assistant',content:reply});
+    typing.remove();
+    appendMsg(reply, 'ai');
+    state.xp += 5;
+  } catch(e) {
+    typing.remove();
+    appendMsg('Désolé, je suis hors ligne en ce moment. Mais je suis là dès que tu as une connexion ! 💪', 'ai');
+  }
+  document.getElementById('send-btn').disabled = false;
+}
+
+function appendMsg(text, role) {
+  const msgs = document.getElementById('chat-msgs');
+  const now = new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  const div = document.createElement('div');
+  div.className = 'msg '+role;
+  div.innerHTML = `<div class="msg-bubble">${text}</div><div class="msg-time">${now}</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function appendTyping() {
+  const msgs = document.getElementById('chat-msgs');
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  div.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function chatKeydown(e) { if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
+function quickMsg(text) { document.getElementById('chat-input').value = text; sendMessage(); }
+
+// ==================== EXAMENS ====================
+function renderExams() {
+  const list = document.getElementById('exams-list');
+  list.innerHTML = '';
+  const examItems = state.subjects.map((s,i) => {
+    const d = state.examDate ? new Date(state.examDate) : new Date(Date.now() + (i+1)*7*86400000);
+    d.setDate(d.getDate() + i*3);
+    const diff = Math.max(0, Math.round((d-new Date())/86400000));
+    return {subject:s, date:d, diff};
+  });
+  examItems.sort((a,b)=>a.diff-b.diff).slice(0,4).forEach(ex => {
+    const div = document.createElement('div');
+    div.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:12px;background:var(--bg3);border-radius:var(--r);border:1px solid var(--border)';
+    const urgency = ex.diff<3?'badge-red':ex.diff<7?'badge-yellow':'badge-green';
+    div.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><div style="width:36px;height:36px;background:rgba(124,92,252,0.1);border-radius:8px;display:flex;align-items:center;justify-content:center">📝</div><div><div style="font-size:14px;font-weight:500">${ex.subject}</div><div style="font-size:12px;color:var(--muted)">${ex.date.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</div></div></div><span class="badge ${urgency}">J-${ex.diff}</span>`;
+    list.appendChild(div);
+  });
+}
+
+// ==================== BONS PLANS ====================
+const deals = [
+  {cat:'food',icon:'🍕',bg:'rgba(255,107,107,0.1)',title:'UberEats Student',desc:'50% sur ta 1ère commande avec le code étudiant',tag:'badge-red',tagText:'-50%'},
+  {cat:'tech',icon:'💻',bg:'rgba(62,207,255,0.1)',title:'GitHub Student Pack',desc:'Outils dev gratuits valeur 200k$+ pour les étudiants',tag:'badge-blue',tagText:'Gratuit'},
+  {cat:'culture',icon:'🎬',bg:'rgba(6,214,160,0.1)',title:'Spotify Premium',desc:'5,99€/mois au lieu de 10,99€ avec justificatif étudiant',tag:'badge-green',tagText:'-45%'},
+  {cat:'transport',icon:'🚆',bg:'rgba(124,92,252,0.1)',title:'SNCF Carte Avantage',desc:'Jusqu\'à -60% sur les billets de train toute l\'année',tag:'badge-purple',tagText:'-60%'},
+  {cat:'sante',icon:'💊',bg:'rgba(255,209,102,0.1)',title:'Mutuelle étudiante',desc:'Couverture santé dès 9€/mois avec la carte étudiante',tag:'badge-yellow',tagText:'Dès 9€'},
+  {cat:'food',icon:'☕',bg:'rgba(255,107,107,0.1)',title:'Carte RU',desc:'Repas au restaurant universitaire à 3,30€',tag:'badge-red',tagText:'3,30€'},
+  {cat:'tech',icon:'🎓',bg:'rgba(62,207,255,0.1)',title:'Microsoft 365',desc:'Suite Office gratuite pour les étudiants via ton université',tag:'badge-blue',tagText:'Gratuit'},
+  {cat:'culture',icon:'🎭',bg:'rgba(6,214,160,0.1)',title:'Cinéma étudiant',desc:'Places à 6€ dans la plupart des cinémas sur présentation de carte',tag:'badge-green',tagText:'6€'},
+  {cat:'transport',icon:'🚇',bg:'rgba(124,92,252,0.1)',title:'Navigo Imagine R',desc:'Abonnement annuel Île-de-France réduit pour les -26 ans',tag:'badge-purple',tagText:'-50%'},
+];
+
+let currentFilter = 'all';
+function filterDeals(el, cat) {
+  currentFilter = cat;
+  document.querySelectorAll('#bp-filters .chip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  renderDeals();
+}
+function renderDeals() {
+  const list = document.getElementById('deals-list');
+  list.innerHTML = '';
+  deals.filter(d=>currentFilter==='all'||d.cat===currentFilter).forEach(d=>{
+    const div = document.createElement('div');
+    div.className = 'deal-card';
+    div.innerHTML = `<div class="deal-icon" style="background:${d.bg}">${d.icon}</div><div style="flex:1"><div class="deal-title">${d.title}</div><div class="deal-desc">${d.desc}</div><span class="badge ${d.tag} deal-tag">${d.tagText}</span></div>`;
+    list.appendChild(div);
+  });
+}
+
+// ==================== PROGRESSION ====================
+function renderProgression() {
+  const cont = document.getElementById('prog-subjects');
+  cont.innerHTML = '';
+  const colors = ['linear-gradient(90deg,#7c5cfc,#3ecfff)','linear-gradient(90deg,#06d6a0,#3ecfff)','linear-gradient(90deg,#ffd166,#ff6b6b)','linear-gradient(90deg,#ff6b6b,#7c5cfc)'];
+  state.subjects.forEach((s,i)=>{
+    const pct = Math.floor(Math.random()*60+30);
+    const div = document.createElement('div');
+    div.innerHTML = `<div class="flex justify-between mb-1"><span style="font-size:14px">${s}</span><span class="text-sm text-muted">${pct}%</span></div><div class="progress-bar2"><div class="progress-fill2" style="width:${pct}%;background:${colors[i%4]}"></div></div>`;
+    cont.appendChild(div);
+  });
+
+  const badges = [
+    {icon:'🔥',bg:'rgba(255,107,107,0.15)',name:'Streak Master',desc:'7 jours de suite',earned:true},
+    {icon:'📚',bg:'rgba(124,92,252,0.15)',name:'Studieux',desc:'10h de révision',earned:true},
+    {icon:'⚡',bg:'rgba(255,209,102,0.15)',name:'Pomodoro Pro',desc:'50 sessions',earned:false},
+    {icon:'🏆',bg:'rgba(6,214,160,0.15)',name:'Top Élève',desc:'Moyenne > 15',earned:false},
+  ];
+  const bl = document.getElementById('badges-list');
+  bl.innerHTML = '';
+  badges.forEach(b=>{
+    const div = document.createElement('div');
+    div.className = 'badge-item';
+    div.style.opacity = b.earned?'1':'0.4';
+    div.innerHTML = `<div class="badge-icon" style="background:${b.bg}">${b.icon}</div><div><div style="font-size:14px;font-weight:500">${b.name}</div><div class="text-xs text-muted">${b.desc}${b.earned?' ✓':' (verrouillé)'}</div></div>`;
+    bl.appendChild(div);
+  });
+}
+
+// ==================== PROFIL ====================
+function renderProfil() {
+  const info = document.getElementById('profil-info');
+  const pref = document.getElementById('profil-pref');
+  const items = [
+    ['👤 Prénom', state.prenom],['🎓 Filière', state.filiere],['📚 Niveau', state.niveau],
+    ['📝 Matières', state.subjects.join(', ') || '-'],
+  ];
+  info.innerHTML = items.map(([k,v])=>`<div class="flex justify-between" style="padding:10px 0;border-bottom:1px solid var(--border)"><span class="text-sm text-muted">${k}</span><span class="text-sm">${v}</span></div>`).join('');
+  const prefs = [
+    ['⏰ Rythme', state.rythme],['⏱ Session', state.session],['📅 Heures/jour', state.heures],
+    ['🎯 Objectif', state.objectif],['💤 État', state.fatigue],
+  ];
+  pref.innerHTML = prefs.map(([k,v])=>`<div class="flex justify-between" style="padding:10px 0;border-bottom:1px solid var(--border)"><span class="text-sm text-muted">${k}</span><span class="text-sm">${v}</span></div>`).join('');
+}
+
+// ==================== PRICING ====================
+function selectPlan(plan) {
+  state.plan = plan;
+  const labels = {free:'Plan Free',normal:'Plan Normal ⭐',premium:'Plan Premium 👑'};
+  document.getElementById('dash-plan-badge').textContent = labels[plan];
+  const classes = {free:'badge-blue',normal:'badge-purple',premium:'badge-yellow'};
+  document.getElementById('dash-plan-badge').className = 'badge '+classes[plan];
+  showModal('Plan activé !', `Tu es maintenant sur le plan <strong>${labels[plan]}</strong> ! ${plan==='free'?'Upgrade à tout moment pour débloquer toutes les fonctionnalités.':'Profite de toutes les fonctionnalités premium 🚀'}`);
+}
+
+// ==================== NAV ====================
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.getElementById('nav-'+name).classList.add('active');
+}
+
+// ==================== MODAL ====================
+function showModal(title, body) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = body;
+  document.getElementById('modal-bg').classList.add('open');
+}
+function closeModal() { document.getElementById('modal-bg').classList.remove('open'); }
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeModal(); });
+</script>
+</body>
+</html>
